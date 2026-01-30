@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Transcription & Diarization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, white 0%, blue 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(123, 112, 127, 0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2em;
+        }
+        
+        .upload-section {
+            margin-bottom: 30px;
+        }
+        
+        .file-upload {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .file-upload:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .file-upload.has-file {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+        
+        .file-text {
+            font-size: 1.2em;
+            color: #666;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: border 0.3s;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .process-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 30px;
+        }
+        
+        .process-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        #results {
+            min-height: 100px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+/* Example selector – adjust as needed */
+.results {
+    background-color: #f0f9ff;   /* light gray or any color you like */
+    color: #333;                 /* dark gray (or black) for readability */
+    padding: 10px;
+    border-radius: 4px;
+}
+        
+        .segment {
+            background: #575a8845;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .segment-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .speaker-tag {
+            color: #10b981;
+            font-weight: 600;
+            font-size: 0.9em;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        
+        .speaker-tag:hover {
+            background: rgba(16, 185, 129, 0.2);
+        }
+        
+        .timestamp {
+            color: #4f3c86;
+            font-size: 0.85em;
+            text-align: center;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #c00;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        /* Responsive design for mobile */
+        @media (max-width: 768px) {
+            .upload-section > div[style*="display: flex"] {
+                flex-direction: column !important;
+                gap: 15px !important;
+            }
+            
+            .upload-section > div[style*="display: flex"] > div {
+                flex: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Local Audio Transcription with Speaker Seperation</h1>
+        
+        <div class="upload-section">
+            <!-- Unified Media Input Area -->
+            <div style="padding: 20px; border: 2px solid #e0e0e0; border-radius: 10px; background: #f8f9ff;">
+                <h3 style="margin-bottom: 15px; color: #333; text-align: center;">🔗 Media or URL</h3>
+                
+                <!-- Drag & Drop Area -->
+                <div class="file-upload" id="fileUpload" style="margin-bottom: 15px;">
+                    <div class="file-text" id="fileText">📁 Drag & drop audio/video file OR paste any URL here</div>
+                </div>
+                <input type="file" id="fileInput" accept="audio/*,video/*">
+                
+                <!-- URL Input -->
+                <div class="control-group">
+                    <label for="mediaUrl" style="display: block; margin-bottom: 8px; color: #555;">Or paste YouTube/media URL:</label>
+                    <input type="url" id="mediaUrl" placeholder="https://www.youtube.com/watch?v=... OR https://example.com/audio.mp3" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1em;">
+                </div>
+                <p style="margin-top: 10px; text-align: center; color: #666; font-size: 0.9em;">Supports YouTube, youtu.be, and direct audio/video files</p>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="numSpeakers">Number of Speakers</label>
+                <select id="numSpeakers">
+                    <option value="1">1 Speaker</option>
+                    <option value="2" selected>2 Speakers</option>
+                    <option value="3">3 Speakers</option>
+                    <option value="4">4 Speakers</option>
+                    <option value="5">5 Speakers</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="language">Language</label>
+                <select id="language">
+                    <option value="auto">Auto Detect</option>
+                    <option value="bg">Bulgarian</option>
+                    <option value="en">English</option>
+                    <option value="es">Spanish</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="it">Italian</option>
+                    <option value="pt">Portuguese</option>
+                    <option value="ru">Russian</option>
+                    <option value="zh">Chinese</option>
+                    <option value="ja">Japanese</option>
+                    <option value="ko">Korean</option>
+                </select>
+            </div>
+        </div>
+        
+        <button class="process-btn" id="processBtn" disabled>▶️ Start Transcription</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const API_URL = window.location.origin;
+            const fileInput = document.getElementById('fileInput');
+            const fileUpload = document.getElementById('fileUpload');
+            const fileText = document.getElementById('fileText');
+            const processBtn = document.getElementById('processBtn');
+            const results = document.getElementById('results');
+            const mediaUrl = document.getElementById('mediaUrl');
+            
+            let selectedFile = null;
+            let selectedMediaUrl = null;
+            
+            // Format duration function
+            function format_duration(seconds) {
+                if (seconds < 60) {
+                    return `${seconds.toFixed(1)} seconds`;
+                } else if (seconds < 3600) {
+                    const minutes = Math.floor(seconds / 60);
+                    const secs = (seconds % 60).toFixed(0);
+                    return `${minutes}m ${secs}s`;
+                } else {
+                    const hours = Math.floor(seconds / 3600);
+                    const minutes = Math.floor((seconds % 3600) / 60);
+                    const secs = (seconds % 60).toFixed(0);
+                    return `${hours}h ${minutes}m ${secs}s`;
+                }
+            }
+            
+            // YouTube URL detection function (enhanced)
+            function is_youtube_url(url) {
+                const youtubePattern = '(https?://)?(www\\.)?(youtube\\.com/watch\\?v=|youtu\\.be/|youtube\\.com/embed/)[\\w-]+';
+                return new RegExp(youtubePattern).test(url);
+            }
+            
+            // File upload handlers
+            if (fileUpload) {
+                fileUpload.addEventListener('click', () => fileInput.click());
+                
+                // Handle drag and drop
+                fileUpload.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    fileUpload.style.borderColor = '#667eea';
+                    fileUpload.style.background = '#f0f2ff';
+                });
+                
+                fileUpload.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    fileUpload.style.borderColor = '#667eea';
+                    fileUpload.style.background = '#f8f9ff';
+                });
+                
+                fileUpload.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    fileUpload.style.borderColor = '#667eea';
+                    fileUpload.style.background = '#f8f9ff';
+                    
+                    const items = e.dataTransfer.items;
+                    if (items) {
+                        for (let i = 0; i < items.length; i++) {
+                            if (items[i].kind === 'file') {
+                                const file = items[i].getAsFile();
+                                if (file.type.startsWith('audio/') || file.type.startsWith('video/')) {
+                                    selectedFile = file;
+                                    fileText.innerHTML = `✅ ${file.name}`;
+                                    fileUpload.classList.add('has-file');
+                                    processBtn.disabled = false;
+                                    selectedMediaUrl = null;
+                                    mediaUrl.value = '';
+                                    break;
+                                }
+                            } else if (items[i].kind === 'string') {
+                                items[i].getAsString((text) => {
+                                    if (is_youtube_url(text) || text.startsWith('http')) {
+                                        selectedMediaUrl = text.trim();
+                                        mediaUrl.value = selectedMediaUrl;
+                                        fileText.textContent = `� URL ready`;
+                                        fileUpload.classList.add('has-file');
+                                        processBtn.disabled = false;
+                                        selectedFile = null;
+                                    }
+                                });
+                            }
+                        }
+                    }
+                });
+                
+                // Handle paste events
+                fileUpload.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const pastedText = e.clipboardData.getData('text');
+                    if (is_youtube_url(pastedText) || pastedText.startsWith('http')) {
+                        selectedMediaUrl = pastedText.trim();
+                        mediaUrl.value = selectedMediaUrl;
+                        fileText.textContent = `🔗 URL ready`;
+                        fileUpload.classList.add('has-file');
+                        processBtn.disabled = false;
+                        selectedFile = null;
+                    }
+                });
+            }
+            
+            if (fileInput) {
+                fileInput.addEventListener('change', (e) => {
+                    selectedFile = e.target.files[0];
+                    if (selectedFile) {
+                        fileText.innerHTML = `✅ ${selectedFile.name}`;
+                        fileUpload.classList.add('has-file');
+                        processBtn.disabled = false;
+                        selectedMediaUrl = null;
+                        mediaUrl.value = '';
+                    }
+                });
+            }
+            
+            // Media URL input handler
+            if (mediaUrl) {
+                mediaUrl.addEventListener('input', (e) => {
+                    selectedMediaUrl = e.target.value.trim();
+                    if (selectedMediaUrl) {
+                        processBtn.disabled = false;
+                        fileText.textContent = `� URL ready`;
+                        fileUpload.classList.add('has-file');
+                        selectedFile = null;
+                    } else {
+                        processBtn.disabled = true;
+                        fileText.textContent = '📁 Drag & drop audio/video file OR paste any URL here';
+                        fileUpload.classList.remove('has-file');
+                    }
+                });
+            }
+            
+            // Process button handler - handles all input types
+            if (processBtn) {
+                processBtn.addEventListener('click', async () => {
+                    if (!selectedFile && !selectedMediaUrl) {
+                        return;
+                    }
+                    
+                    const formData = new FormData();
+                    if (selectedFile) {
+                        formData.append('audio', selectedFile);
+                    }
+                    if (selectedMediaUrl) {
+                        // Backend will detect if it's YouTube or file URL
+                        if (is_youtube_url(selectedMediaUrl)) {
+                            formData.append('youtube_url', selectedMediaUrl);
+                        } else {
+                            formData.append('file_url', selectedMediaUrl);
+                        }
+                    }
+                    formData.append('num_speakers', document.getElementById('numSpeakers').value);
+                    formData.append('language', document.getElementById('language').value);
+                    
+                    processBtn.disabled = true;
+                    processBtn.textContent = '⏳ Processing...';
+                    results.innerHTML = '<div class="loading"><div class="spinner"></div><p>Transcribing and diarizing...</p></div>';
+                    
+                    try {
+                        const response = await fetch(`${API_URL}/api/transcribe`, {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.error) {
+                            results.innerHTML = `<div class="error">❌ Error: ${data.error}</div>`;
+                        } else {
+                            displayResults(data);
+                        }
+                    } catch (error) {
+                        console.error('Process error:', error);
+                        results.innerHTML = `<div class="error">❌ Error: ${error.message}<br><br>Make sure the backend is running on port 8000</div>`;
+                    } finally {
+                        processBtn.disabled = false;
+                        processBtn.textContent = '▶️ Start Transcription';
+                    }
+                });
+            } else {
+                console.error('Process button not found!');
+            }
+            
+            function displayResults(data) {
+                const numSpeakers = parseInt(document.getElementById('numSpeakers').value);
+                let html = '<div class="results"><h2 style="color: #fff; margin-bottom: 20px;">Results</h2>';
+                
+                // Add timing information if available
+                if (data.timing) {
+                    const timing = data.timing;
+                    html += '<div style="background: rgba(102, 126, 234, 0.1); border: 2px solid #667eea; border-radius: 10px; padding: 15px; margin-bottom: 20px;">';
+                    html += '<h3 style="color: #667eea; margin-bottom: 10px;">⏱️ Processing Statistics</h3>';
+                    html += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">';
+                    html += `<div><strong>Processing Time:</strong> ${timing.formatted_time}</div>`;
+                    html += `<div><strong>Audio Duration:</strong> ${format_duration(timing.audio_duration)}</div>`;
+                    html += `<div><strong>Processing Ratio:</strong> ${timing.formatted_ratio}</div>`;
+                    html += `<div><strong>Speed:</strong> ${timing.processing_ratio >= 1 ? 'Real-time or faster' : 'Slower than real-time'}</div>`;
+                    html += '</div></div>';
+                }
+                
+                data.segments.forEach((segment, index) => {
+                    html += '<div class="segment">';
+                    html += '<div class="segment-header">';
+                    if (numSpeakers > 1 && segment.speaker) {
+                        html += `<div class="speaker-tag" contenteditable="true" data-index="${index}" data-original="${segment.speaker}">🎤 ${segment.speaker}</div>`;
+                    } else {
+                        html += '<div></div>';
+                    }
+                    html += `<div class="timestamp">⏱️ ${segment.start.toFixed(2)}s - ${segment.end.toFixed(2)}s</div>`;
+                    html += '</div>';
+                    html += `<div class="text">${segment.text}</div>`;
+                    html += '</div>';
+                });
+                
+                html += '<button class="export-btn" onclick="exportTranscript()">📥 Export Transcript</button>';
+                html += '</div>';
+                results.innerHTML = html;
+                
+                document.querySelectorAll('.speaker-tag[contenteditable]').forEach(tag => {
+                    tag.addEventListener('blur', function() {
+                        const index = parseInt(this.dataset.index);
+                        const original = this.dataset.original;
+                        const newName = this.textContent.replace('🎤 ', '').trim();
+                        
+                        data.segments[index].speaker = newName;
+                        
+                        document.querySelectorAll('.speaker-tag').forEach(otherTag => {
+                            if (otherTag.dataset.original === original && otherTag !== this) {
+                                const otherIndex = parseInt(otherTag.dataset.index);
+                                data.segments[otherIndex].speaker = newName;
+                                otherTag.textContent = `🎤 ${newName}`;
+                            }
+                        });
+                    });
+                });
+            }
+            
+            function exportTranscript() {
+                const segments = results.querySelectorAll('.segment');
+                let text = '';
+                
+                segments.forEach(segment => {
+                    const speakerTag = segment.querySelector('.speaker-tag');
+                    const timestamp = segment.querySelector('.timestamp');
+                    const content = segment.querySelector('.text');
+                    
+                    if (speakerTag && timestamp && content) {
+                        const speaker = speakerTag.textContent.replace('🎤 ', '').trim();
+                        const time = timestamp.textContent.replace('⏱️ ', '').trim();
+                        const timeFormatted = time.replace('s - ', ' - ').replace('s', '');
+                        text += `${speaker} ${timeFormatted}: ${content.textContent.trim()}\n\n`;
+                    }
+                });
+                
+                const blob = new Blob([text], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'transcript.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+            
+            console.log('Initialization complete');
+        });
+    </script>
+</body>
+</html>

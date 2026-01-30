@@ -1,0 +1,30 @@
+# python=3.11
+# pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# python server.py
+
+fastapi==0.115.12
+fastapi-cli==0.0.13
+fastapi-cloud-cli==0.3.1
+fastapi-pagination==0.14.3
+faster-whisper==1.2.1
+ffmpeg-python==0.2.0
+imageio-ffmpeg==0.6.0
+numpy==1.26.4
+open_clip_torch==3.2.0
+opentelemetry-instrumentation-fastapi==0.58b0
+prometheus-fastapi-instrumentator==6.0.0
+pyannote.audio
+pyannote-core
+pydub==0.25.1
+pytorch-lightning==2.0.9
+pytorch-metric-learning==2.9.0
+torch==2.0.1+cpu
+torch-audiomentations==0.12.0
+torch_pitch_shift==1.2.5
+torchaudio==2.0.2
+torchcodec==0.7.0
+torchvision==0.15.2
+uvicorn==0.38.0
+python-multipart
+python-dotenv
+yt-dlp

@@ -1,0 +1,32 @@
+# python 3.11
+# pip install -r requirements-gpu-cu121.txt --extra-index-url https://download.pytorch.org/whl/cu121
+# python server.py
+
+fastapi==0.115.12
+fastapi-cli==0.0.13
+fastapi-cloud-cli==0.3.1
+fastapi-pagination==0.14.3
+faster-whisper==1.2.1
+ffmpeg-python==0.2.0
+imageio-ffmpeg==0.6.0
+numpy==1.26.4
+open_clip_torch==3.2.0
+opentelemetry-instrumentation-fastapi==0.58b0
+prometheus-fastapi-instrumentator==6.0.0
+pyannote.audio==3.1.1
+pyannote-core==6.0.1
+
+python-multipart
+python-dotenv
+yt-dlp
+# ---- PyTorch (GPU / CUDA 12.1) ----
+torch==2.1.2+cu121
+torchvision==0.16.2+cu121
+torchaudio==2.1.2+cu121
+
+torch-audiomentations==0.12.0
+torch_pitch_shift==1.2.5
+torchcodec==0.7.0
+torchmetrics==1.8.2
+
+uvicorn==0.38.0

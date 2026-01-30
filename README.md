@@ -1,4 +1,4 @@
-# STT-BG-diar-whisper
+# STT-auto-diarization-whisper
 
 ![App Screenshot](audio-diar.png)
 
@@ -69,7 +69,7 @@ ffmpeg -version
 
 ```bash
 git clone <repository-url>
-cd STT-BG-diar-whisper
+cd local-audio-diarization
 ```
 
 ### 2. Set Up Python Environment
@@ -325,15 +325,16 @@ The application uses:
 ### Project Structure
 
 ```
-STT-BG-diar-whisper/
+local-audio-diarisation
+
 ├── server.py              # FastAPI backend
 ├── index.html             # Web frontend
 ├── .env.example           # Environment variables template
-├── .env                   # Your environment variables (don't commit)
+├── .env                   # Hugging Face token
 ├── requirement.txt        # CPU dependencies
 ├── requirement-GPU.txt    # GPU dependencies
 ├── whisper.cpp/          # Whisper C++ implementation (reference)
-└── GOOD/                 # Additional files
+
 ```
 
 ### Key Components
